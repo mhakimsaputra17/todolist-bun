@@ -1,0 +1,38 @@
+{
+  "name": "todo-backend",
+  "version": "1.0.0",
+  "description": "Todo App Backend with Express, TypeScript, and PostgreSQL",
+  "main": "dist/index.js",
+  "type": "module",
+  "scripts": {
+    "dev": "bun --watch src/index.ts",
+    "build": "bun build src/index.ts --outdir dist --target bun",
+    "start": "bun run dist/index.js",
+    "type-check": "tsc --noEmit",
+    "migrate": "bun run src/migrations/migrate.ts",
+    "migrate:up": "bun run src/migrations/migrate.ts up",
+    "migrate:down": "bun run src/migrations/migrate.ts down",
+    "migrate:status": "bun run src/migrations/migrate.ts status"
+  },
+  "keywords": [
+    "express",
+    "typescript",
+    "postgresql",
+    "rest-api"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.2",
+    "pg": "^8.13.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/pg": "^8.11.10",
+    "@types/cors": "^2.8.17",
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2"
+  }
+}
