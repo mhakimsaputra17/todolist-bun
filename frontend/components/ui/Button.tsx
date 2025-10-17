@@ -1,5 +1,15 @@
-import { Pressable, Text, ActivityIndicator, View } from 'react-native';
-import { ReactNode } from 'react';
+import {
+  Pressable,
+  Text,
+  ActivityIndicator,
+  View,
+  StyleSheet,
+  type StyleProp,
+  type ViewStyle,
+  type TextStyle,
+  type PressableStateCallbackType,
+} from 'react-native';
+import type { ReactNode } from 'react';
 
 interface ButtonProps {
   onPress: () => void;
@@ -10,7 +20,7 @@ interface ButtonProps {
   loading?: boolean;
   icon?: ReactNode;
   fullWidth?: boolean;
-  className?: string;
+  style?: StyleProp<ViewStyle>;
 }
 
 export function Button({
@@ -22,51 +32,56 @@ export function Button({
   loading = false,
   icon,
   fullWidth = false,
-  className = '',
+  style,
 }: ButtonProps) {
-  const baseClasses = 'flex-row items-center justify-center rounded-lg active:opacity-80';
-  
-  const variantClasses = {
-    primary: 'bg-primary-600 active:bg-primary-700',
-    secondary: 'bg-secondary-100 active:bg-secondary-200',
-    danger: 'bg-error-600 active:bg-error-700',
-    ghost: 'bg-transparent active:bg-secondary-100',
-  };
-  
-  const sizeClasses = {
-    sm: 'px-3 py-2',
-    md: 'px-4 py-3',
-    lg: 'px-6 py-4',
-  };
-  
-  const textVariantClasses = {
-    primary: 'text-white font-semibold',
-    secondary: 'text-secondary-900 font-semibold',
-    danger: 'text-white font-semibold',
-    ghost: 'text-secondary-700 font-medium',
-  };
-  
-  const textSizeClasses = {
-    sm: 'text-sm',
-    md: 'text-base',
-    lg: 'text-lg',
-  };
-  
-  const disabledClasses = disabled || loading ? 'opacity-50' : '';
-  const widthClass = fullWidth ? 'w-full' : '';
-  
+  const variantStyles = {
+    primary: styles.primary,
+    secondary: styles.secondary,
+    danger: styles.danger,
+    ghost: styles.ghost,
+  } as const;
+
+  const sizeStyles = {
+    sm: styles.sizeSm,
+    md: styles.sizeMd,
+    lg: styles.sizeLg,
+  } as const;
+
+  const textVariantStyles = {
+    primary: styles.textPrimary,
+    secondary: styles.textSecondary,
+    danger: styles.textDanger,
+    ghost: styles.textGhost,
+  } as const;
+
+  const textSizeStyles = {
+    sm: styles.textSm,
+    md: styles.textMd,
+    lg: styles.textLg,
+  } as const;
+
+  const pressableStyles = ({ pressed }: PressableStateCallbackType): StyleProp<ViewStyle> => [
+    styles.base,
+    variantStyles[variant],
+    sizeStyles[size],
+    pressed && !disabled && !loading ? styles.pressed : null,
+    (disabled || loading) ? styles.disabled : null,
+    fullWidth ? styles.fullWidth : null,
+    style,
+  ];
+
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled || loading}
-      className={`${baseClasses} ${variantClasses[variant]} ${sizeClasses[size]} ${disabledClasses} ${widthClass} ${className}`}
+      style={pressableStyles}
     >
       {loading ? (
         <ActivityIndicator color={variant === 'primary' || variant === 'danger' ? 'white' : '#6b7280'} />
       ) : (
-        <View className="flex-row items-center gap-2">
-          {icon}
-          <Text className={`${textVariantClasses[variant]} ${textSizeClasses[size]}`}>
+        <View style={styles.content}>
+          {icon ? <View style={styles.icon}>{icon}</View> : null}
+          <Text style={[styles.textBase, textVariantStyles[variant], textSizeStyles[size]]}>
             {children}
           </Text>
         </View>
@@ -74,3 +89,78 @@ export function Button({
     </Pressable>
   );
 }
+
+const styles = StyleSheet.create({
+  base: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+  },
+  pressed: {
+    opacity: 0.85,
+  },
+  disabled: {
+    opacity: 0.5,
+  },
+  fullWidth: {
+    alignSelf: 'stretch',
+  },
+  primary: {
+    backgroundColor: '#2563eb',
+  },
+  secondary: {
+    backgroundColor: '#e5e7eb',
+  },
+  danger: {
+    backgroundColor: '#dc2626',
+  },
+  ghost: {
+    backgroundColor: 'transparent',
+  },
+  sizeSm: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  sizeMd: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  sizeLg: {
+    paddingHorizontal: 24,
+    paddingVertical: 16,
+  },
+  content: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  icon: {
+    marginRight: 8,
+  },
+  textBase: {
+    fontWeight: '600',
+  },
+  textPrimary: {
+    color: '#ffffff',
+  },
+  textSecondary: {
+    color: '#111827',
+  },
+  textDanger: {
+    color: '#ffffff',
+  },
+  textGhost: {
+    color: '#4b5563',
+    fontWeight: '500',
+  },
+  textSm: {
+    fontSize: 14,
+  },
+  textMd: {
+    fontSize: 16,
+  },
+  textLg: {
+    fontSize: 18,
+  },
+});

@@ -1,5 +1,12 @@
 import { useEffect, useRef } from 'react';
-import { Animated, Text, View, Pressable } from 'react-native';
+import {
+  Animated,
+  Text,
+  View,
+  Pressable,
+  StyleSheet,
+  Platform,
+} from 'react-native';
 import { CheckCircle2, AlertCircle, X } from 'lucide-react-native';
 
 interface ToastProps {
@@ -19,6 +26,21 @@ export function Toast({
 }: ToastProps) {
   const translateY = useRef(new Animated.Value(-100)).current;
   const opacity = useRef(new Animated.Value(0)).current;
+
+  const hideToast = () => {
+    Animated.parallel([
+      Animated.timing(translateY, {
+        toValue: -100,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+      Animated.timing(opacity, {
+        toValue: 0,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+    ]).start(() => onDismiss());
+  };
 
   useEffect(() => {
     if (visible) {
@@ -40,67 +62,52 @@ export function Toast({
       }, duration);
 
       return () => clearTimeout(timer);
-    } else {
-      hideToast();
     }
-  }, [visible]);
 
-  const hideToast = () => {
-    Animated.parallel([
-      Animated.timing(translateY, {
-        toValue: -100,
-        duration: 300,
-        useNativeDriver: true,
-      }),
-      Animated.timing(opacity, {
-        toValue: 0,
-        duration: 300,
-        useNativeDriver: true,
-      }),
-    ]).start(() => onDismiss());
-  };
+    hideToast();
+
+    return undefined;
+  }, [visible, duration]);
 
   if (!visible) return null;
 
   const config = {
     success: {
       icon: <CheckCircle2 size={20} color="#22c55e" />,
-      bgClass: 'bg-success-50 border-success-500',
-      textClass: 'text-success-700',
+      container: styles.success,
+      text: styles.successText,
     },
     error: {
       icon: <AlertCircle size={20} color="#ef4444" />,
-      bgClass: 'bg-error-50 border-error-500',
-      textClass: 'text-error-700',
+      container: styles.error,
+      text: styles.errorText,
     },
     info: {
       icon: <AlertCircle size={20} color="#3b82f6" />,
-      bgClass: 'bg-info-50 border-info-500',
-      textClass: 'text-info-700',
+      container: styles.info,
+      text: styles.infoText,
     },
-  };
+  } as const;
 
-  const { icon, bgClass, textClass } = config[type];
+  const { icon, container, text } = config[type];
 
   return (
     <Animated.View
       style={{
         transform: [{ translateY }],
         opacity,
-        position: 'absolute',
-        top: 60,
-        zIndex: 9999,
+        ...styles.toast,
+        ...(Platform.OS === 'web' ? styles.toastWeb : null),
       }}
-      className="left-4 right-4 web:left-auto web:right-4 web:w-96"
     >
-      <View className={`${bgClass} border-l-4 rounded-lg p-3 web:p-4 shadow-lg flex-row items-center gap-2 web:gap-3`}>
-        <View className="shrink-0">
+      <View style={[styles.inner, container]}>
+        <View style={styles.iconWrapper}>
           {icon}
         </View>
-        <Text className={`flex-1 ${textClass} font-medium text-sm web:text-base`} numberOfLines={3}>
+        <Text style={[styles.message, text]} numberOfLines={3}>
           {message}
         </Text>
-        <Pressable onPress={hideToast} className="p-1 shrink-0 active:opacity-70">
+        <Pressable onPress={hideToast} style={styles.closeButton}>
           <X size={18} color="#6b7280" />
         </Pressable>
       </View>
@@ -132,3 +139,64 @@ export function useToast() {
 
   return { toast, showToast, hideToast };
 }
+
+const styles = StyleSheet.create({
+  toast: {
+    position: 'absolute',
+    top: 60,
+    left: 16,
+    right: 16,
+    zIndex: 9999,
+  },
+  toastWeb: {
+    alignSelf: 'flex-end',
+    width: 384,
+    marginRight: 16,
+  },
+  inner: {
+    borderLeftWidth: 4,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#ffffff',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  iconWrapper: {
+    marginRight: 12,
+  },
+  message: {
+    flex: 1,
+    fontSize: Platform.OS === 'web' ? 16 : 14,
+    fontWeight: '500',
+  },
+  closeButton: {
+    padding: 4,
+  },
+  success: {
+    backgroundColor: '#ecfdf5',
+    borderColor: '#22c55e',
+  },
+  successText: {
+    color: '#15803d',
+  },
+  error: {
+    backgroundColor: '#fef2f2',
+    borderColor: '#ef4444',
+  },
+  errorText: {
+    color: '#b91c1c',
+  },
+  info: {
+    backgroundColor: '#e0f2fe',
+    borderColor: '#3b82f6',
+  },
+  infoText: {
+    color: '#1d4ed8',
+  },
+});

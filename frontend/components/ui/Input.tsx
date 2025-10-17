@@ -1,4 +1,12 @@
-import { TextInput, Text, View } from 'react-native';
+import {
+  TextInput,
+  Text,
+  View,
+  StyleSheet,
+  type StyleProp,
+  type ViewStyle,
+  type TextStyle,
+} from 'react-native';
 
 interface InputProps {
   value: string;
@@ -8,7 +16,8 @@ interface InputProps {
   numberOfLines?: number;
   label?: string;
   error?: string;
-  className?: string;
+  style?: StyleProp<ViewStyle>;
+  inputStyle?: StyleProp<TextStyle>;
 }
 
 export function Input({
@@ -19,11 +28,12 @@ export function Input({
   numberOfLines,
   label,
   error,
-  className = '',
+  style,
+  inputStyle,
 }: InputProps) {
   return (
-    <View className={`gap-1 ${className}`}>
-      {label && <Text className="text-sm font-medium text-gray-700">{label}</Text>}
+    <View style={[styles.container, style]}>
+      {label && <Text style={styles.label}>{label}</Text>}
       <TextInput
         value={value}
         onChangeText={onChangeText}
@@ -31,12 +41,49 @@ export function Input({
         placeholderTextColor="#9ca3af"
         multiline={multiline}
         numberOfLines={numberOfLines}
-        className={`border rounded-lg px-4 py-3 text-base text-gray-900 ${
-          error ? 'border-danger-500' : 'border-gray-300'
-        } ${multiline ? 'min-h-[80px]' : ''}`}
-        style={multiline ? { textAlignVertical: 'top' } : undefined}
+        style={[
+          styles.input,
+          error ? styles.inputError : styles.inputDefault,
+          multiline ? styles.inputMultiline : null,
+          inputStyle,
+        ]}
+        textAlignVertical={multiline ? 'top' : 'auto'}
       />
-      {error && <Text className="text-sm text-danger-500">{error}</Text>}
+      {error && <Text style={styles.error}>{error}</Text>}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#4b5563',
+    marginBottom: 4,
+  },
+  input: {
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    fontSize: 16,
+    color: '#111827',
+    backgroundColor: '#ffffff',
+  },
+  inputDefault: {
+    borderColor: '#d1d5db',
+  },
+  inputError: {
+    borderColor: '#ef4444',
+  },
+  inputMultiline: {
+    minHeight: 100,
+  },
+  error: {
+    fontSize: 14,
+    color: '#ef4444',
+    marginTop: 4,
+  },
+});

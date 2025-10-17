@@ -1,5 +1,13 @@
-import { Modal, View, Text, Pressable } from 'react-native';
-import { ReactNode } from 'react';
+import {
+  Modal,
+  View,
+  Text,
+  Pressable,
+  StyleSheet,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import type { ReactNode } from 'react';
 import { X } from 'lucide-react-native';
 
 interface ModalComponentProps {
@@ -8,9 +16,17 @@ interface ModalComponentProps {
   title?: string;
   children: ReactNode;
   footer?: ReactNode;
+  style?: StyleProp<ViewStyle>;
 }
 
-export function ModalComponent({ visible, onClose, title, children, footer }: ModalComponentProps) {
+export function ModalComponent({
+  visible,
+  onClose,
+  title,
+  children,
+  footer,
+  style,
+}: ModalComponentProps) {
   return (
     <Modal
       visible={visible}
@@ -18,26 +34,26 @@ export function ModalComponent({ visible, onClose, title, children, footer }: Mo
       animationType="fade"
       onRequestClose={onClose}
     >
-      <View className="flex-1 bg-black/50 justify-center items-center px-4">
-        <View className="bg-white rounded-2xl w-full max-w-md shadow-xl">
+      <View style={styles.overlay}>
+        <View style={[styles.container, style]}>
           {/* Header */}
           {title && (
-            <View className="flex-row items-center justify-between px-6 py-4 border-b border-gray-200">
-              <Text className="text-lg font-bold text-gray-900">{title}</Text>
-              <Pressable onPress={onClose} className="p-1">
+            <View style={styles.header}>
+              <Text style={styles.headerTitle}>{title}</Text>
+              <Pressable onPress={onClose} style={styles.closeButton}>
                 <X size={24} color="#6b7280" />
               </Pressable>
             </View>
           )}
           
           {/* Content */}
-          <View className="px-6 py-4">
+          <View style={styles.body}>
             {children}
           </View>
           
           {/* Footer */}
           {footer && (
-            <View className="px-6 py-4 border-t border-gray-200">
+            <View style={styles.footer}>
               {footer}
             </View>
           )}
@@ -46,3 +62,51 @@ export function ModalComponent({ visible, onClose, title, children, footer }: Mo
     </Modal>
   );
 }
+
+const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+  },
+  container: {
+    width: '100%',
+    maxWidth: 420,
+    backgroundColor: '#ffffff',
+    borderRadius: 24,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.15,
+    shadowRadius: 10,
+    elevation: 6,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 24,
+    paddingVertical: 16,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: '#d1d5db',
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#111827',
+  },
+  closeButton: {
+    padding: 4,
+  },
+  body: {
+    paddingHorizontal: 24,
+    paddingVertical: 16,
+  },
+  footer: {
+    paddingHorizontal: 24,
+    paddingVertical: 16,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: '#d1d5db',
+  },
+});

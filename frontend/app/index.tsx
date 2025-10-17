@@ -1,5 +1,16 @@
 import { useState, useEffect, useCallback } from 'react';
-import { View, Text, ScrollView, Pressable, Platform, RefreshControl } from 'react-native';
+import {
+  View,
+  Text,
+  ScrollView,
+  Pressable,
+  Platform,
+  RefreshControl,
+  StyleSheet,
+  type PressableStateCallbackType,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Plus, Check, Edit2, Trash2, X } from 'lucide-react-native';
 import { todoService } from '../services/todoService';
@@ -59,7 +70,7 @@ export default function HomeScreen() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [showToast]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -87,7 +98,8 @@ export default function HomeScreen() {
 
       const response = await todoService.createTodo(newTodo);
       if (response.success && response.data) {
-        setTodos([response.data, ...todos]);
+        const createdTodo = response.data;
+        setTodos((prev) => [createdTodo, ...prev]);
         setNewTodoTitle('');
         setNewTodoDescription('');
         setShowAddForm(false);
@@ -106,9 +118,10 @@ export default function HomeScreen() {
     try {
       const response = await todoService.toggleTodo(id);
       if (response.success && response.data) {
-        setTodos(todos.map((todo) => (todo.id === id ? response.data! : todo)));
+        const updatedTodo = response.data;
+        setTodos((prev) => prev.map((todoItem) => (todoItem.id === id ? updatedTodo : todoItem)));
         showToast(
-          response.data.completed ? 'Todo completed!' : 'Todo reopened',
+          updatedTodo.completed ? 'Todo completed!' : 'Todo reopened',
           'success'
         );
       }
@@ -147,7 +160,8 @@ export default function HomeScreen() {
 
       const response = await todoService.updateTodo(id, updateData);
       if (response.success && response.data) {
-        setTodos(todos.map((todo) => (todo.id === id ? response.data! : todo)));
+        const updatedTodo = response.data;
+        setTodos((prev) => prev.map((todoItem) => (todoItem.id === id ? updatedTodo : todoItem)));
         handleCancelEdit();
         showToast('Todo updated successfully', 'success');
       }
@@ -171,7 +185,7 @@ export default function HomeScreen() {
       setDeletingTodo(true);
       const response = await todoService.deleteTodo(deleteConfirm.todo.id);
       if (response.success) {
-        setTodos(todos.filter((todo) => todo.id !== deleteConfirm.todo!.id));
+        setTodos((prev) => prev.filter((todoItem) => todoItem.id !== deleteConfirm.todo!.id));
         setDeleteConfirm({ visible: false, todo: null });
         showToast('Todo deleted successfully', 'success');
       }
@@ -202,8 +216,29 @@ export default function HomeScreen() {
     completed: todos.filter((t) => t.completed).length,
   };
 
+  const addButtonStyle = ({ pressed }: PressableStateCallbackType): StyleProp<ViewStyle> => [
+    styles.addButton,
+    pressed ? styles.addButtonPressed : null,
+  ];
+
+  const actionButtonStyle = (
+    baseStyle: StyleProp<ViewStyle>
+  ) =>
+    ({ pressed }: PressableStateCallbackType): StyleProp<ViewStyle> => [
+      styles.todoActionButton,
+      baseStyle,
+      pressed ? styles.todoActionPressed : null,
+    ];
+
+  const filterChipStyle = (selected: boolean) =>
+    ({ pressed }: PressableStateCallbackType): StyleProp<ViewStyle> => [
+      styles.filterChip,
+      selected ? styles.filterChipActive : styles.filterChipInactive,
+      pressed ? styles.filterChipPressed : null,
+    ];
+
   return (
-    <SafeAreaView className="flex-1 bg-gray-50">
+    <SafeAreaView style={styles.container}>
       {/* Toast */}
       <Toast
         visible={toast.visible}
@@ -223,11 +258,15 @@ export default function HomeScreen() {
       />
 
       {/* Header */}
-      <View className={`bg-white px-5 py-4 border-b border-gray-200 ${isWeb ? 'max-w-3xl w-full self-center shadow-sm rounded-t-2xl mt-4' : ''}`}>
-        <View className="flex-row justify-between items-center">
+      <View style={[
+        styles.section,
+        styles.headerSection,
+        isWeb ? styles.sectionWeb : null,
+      ]}>
+        <View style={styles.headerContent}>
           <View>
-            <Text className="text-3xl font-bold text-gray-900">My Todos</Text>
-            <Text className="text-sm text-gray-600 mt-1">
+            <Text style={styles.heading}>My Todos</Text>
+            <Text style={styles.subheading}>
               {stats.active} active · {stats.completed} completed
             </Text>
           </View>
@@ -236,7 +275,7 @@ export default function HomeScreen() {
               setShowAddForm(!showAddForm);
               setEditingId(null);
             }}
-            className="w-14 h-14 bg-primary-600 rounded-full items-center justify-center shadow-lg active:bg-primary-700"
+            style={addButtonStyle}
           >
             {showAddForm ? <X size={24} color="white" /> : <Plus size={24} color="white" />}
           </Pressable>
@@ -245,13 +284,18 @@ export default function HomeScreen() {
 
       {/* Add Form */}
       {showAddForm && (
-        <View className={`bg-white px-5 py-4 border-b border-gray-200 ${isWeb ? 'max-w-3xl w-full self-center shadow-sm' : ''}`}>
-          <Card variant="flat" className="gap-3">
+        <View style={[
+          styles.section,
+          styles.sectionSpacing,
+          isWeb ? styles.sectionWeb : null,
+        ]}>
+          <Card variant="flat" style={styles.addCard}>
             <Input
               label="Title"
               value={newTodoTitle}
               onChangeText={setNewTodoTitle}
               placeholder="Enter todo title *"
+              style={styles.field}
             />
             <Input
               label="Description (optional)"
@@ -260,12 +304,13 @@ export default function HomeScreen() {
               placeholder="Enter description"
               multiline
               numberOfLines={3}
+              style={styles.field}
             />
-            <View className="flex-row gap-3 mt-2">
+            <View style={styles.addActions}>
               <Button
                 onPress={() => setShowAddForm(false)}
                 variant="secondary"
-                className="flex-1"
+                style={[styles.flexOne, styles.buttonSpacer]}
                 disabled={addingTodo}
               >
                 Cancel
@@ -273,7 +318,7 @@ export default function HomeScreen() {
               <Button
                 onPress={handleAddTodo}
                 variant="primary"
-                className="flex-1"
+                style={styles.flexOne}
                 loading={addingTodo}
                 disabled={!newTodoTitle.trim()}
               >
@@ -285,20 +330,23 @@ export default function HomeScreen() {
       )}
 
       {/* Filter Tabs */}
-      <View className={`bg-white px-5 py-3 border-b border-gray-200 ${isWeb ? 'max-w-3xl w-full self-center shadow-sm' : ''}`}>
-        <View className="flex-row gap-2">
+      <View style={[
+        styles.section,
+        styles.sectionSpacing,
+        isWeb ? styles.sectionWeb : null,
+      ]}>
+        <View style={styles.filterRow}>
           {(['all', 'active', 'completed'] as const).map((f) => (
             <Pressable
               key={f}
               onPress={() => setFilter(f)}
-              className={`px-4 py-2 rounded-full ${
-                filter === f ? 'bg-primary-600' : 'bg-gray-100'
-              }`}
+              style={filterChipStyle(filter === f)}
             >
               <Text
-                className={`text-sm font-semibold ${
-                  filter === f ? 'text-white' : 'text-gray-700'
-                }`}
+                style={[
+                  styles.filterLabel,
+                  filter === f ? styles.filterLabelActive : styles.filterLabelInactive,
+                ]}
               >
                 {f.charAt(0).toUpperCase() + f.slice(1)}
               </Text>
@@ -309,8 +357,11 @@ export default function HomeScreen() {
 
       {/* Todo List */}
       <ScrollView
-        className="flex-1"
-        contentContainerClassName={`p-5 ${isWeb ? 'max-w-3xl w-full self-center' : ''}`}
+        style={styles.list}
+        contentContainerStyle={[
+          styles.listContent,
+          isWeb ? styles.listContentWeb : null,
+        ]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
         {loading && todos.length === 0 ? (
@@ -320,8 +371,8 @@ export default function HomeScreen() {
             <TodoSkeleton />
           </>
         ) : filteredTodos.length === 0 ? (
-          <Card className="py-12 items-center">
-            <Text className="text-base text-gray-400 text-center">
+          <Card style={styles.emptyCard}>
+            <Text style={styles.emptyText}>
               {filter === 'all'
                 ? 'No todos yet. Create one to get started!'
                 : `No ${filter} todos`}
@@ -332,25 +383,34 @@ export default function HomeScreen() {
             <Card
               key={todo.id}
               variant="elevated"
-              className={`mb-3 ${todo.completed ? 'bg-gray-50' : 'bg-white'}`}
+              style={[
+                styles.todoCard,
+                todo.completed ? styles.todoCardCompleted : styles.todoCardActive,
+              ]}
             >
               {editingId === todo.id ? (
                 // Edit Mode
-                <View className="gap-3">
-                  <Input value={editTitle} onChangeText={setEditTitle} placeholder="Title *" />
+                <View>
+                  <Input
+                    value={editTitle}
+                    onChangeText={setEditTitle}
+                    placeholder="Title *"
+                    style={styles.field}
+                  />
                   <Input
                     value={editDescription}
                     onChangeText={setEditDescription}
                     placeholder="Description (optional)"
                     multiline
                     numberOfLines={2}
+                    style={styles.field}
                   />
-                  <View className="flex-row gap-2">
+                  <View style={styles.editActions}>
                     <Button
                       onPress={handleCancelEdit}
                       variant="secondary"
                       size="sm"
-                      className="flex-1"
+                      style={[styles.flexOne, styles.buttonSpacer]}
                       disabled={updatingTodo}
                       icon={<X size={16} color="#6b7280" />}
                     >
@@ -360,7 +420,7 @@ export default function HomeScreen() {
                       onPress={() => handleSaveEdit(todo.id)}
                       variant="primary"
                       size="sm"
-                      className="flex-1"
+                      style={styles.flexOne}
                       loading={updatingTodo}
                       disabled={!editTitle.trim()}
                       icon={!updatingTodo ? <Check size={16} color="white" /> : undefined}
@@ -371,49 +431,53 @@ export default function HomeScreen() {
                 </View>
               ) : (
                 // View Mode
-                <View className="flex-row items-center">
+                <View style={styles.todoRow}>
                   <Pressable
                     onPress={() => handleToggleTodo(todo.id)}
-                    className="flex-1 flex-row items-center gap-3"
+                    style={styles.todoToggle}
                   >
                     <View
-                      className={`w-6 h-6 rounded-md border-2 items-center justify-center ${
-                        todo.completed
-                          ? 'bg-success-500 border-success-500'
-                          : 'border-gray-300'
-                      }`}
+                      style={[
+                        styles.checkbox,
+                        todo.completed ? styles.checkboxChecked : styles.checkboxUnchecked,
+                      ]}
                     >
                       {todo.completed && <Check size={16} color="white" />}
                     </View>
-                    <View className="flex-1">
+                    <View style={styles.todoTextArea}>
                       <Text
-                        className={`text-base font-medium ${
-                          todo.completed ? 'line-through text-gray-400' : 'text-gray-900'
-                        }`}
+                        style={[
+                          styles.todoTitle,
+                          todo.completed ? styles.todoTitleCompleted : null,
+                        ]}
                       >
                         {todo.title}
                       </Text>
                       {todo.description && (
                         <Text
-                          className={`text-sm mt-1 ${
-                            todo.completed ? 'line-through text-gray-300' : 'text-gray-600'
-                          }`}
+                          style={[
+                            styles.todoDescription,
+                            todo.completed ? styles.todoDescriptionCompleted : null,
+                          ]}
                         >
                           {todo.description}
                         </Text>
                       )}
                     </View>
                   </Pressable>
-                  <View className="flex-row gap-2">
+                  <View style={styles.todoActions}>
                     <Pressable
                       onPress={() => handleStartEdit(todo)}
-                      className="w-10 h-10 items-center justify-center rounded-lg bg-primary-50 active:bg-primary-100"
+                      style={actionButtonStyle(styles.editButton)}
                     >
                       <Edit2 size={18} color="#6366f1" />
                     </Pressable>
                     <Pressable
                       onPress={() => handleRequestDelete(todo)}
-                      className="w-10 h-10 items-center justify-center rounded-lg bg-danger-50 active:bg-danger-100"
+                      style={actionButtonStyle([
+                        styles.deleteButton,
+                        styles.todoActionSpacer,
+                      ])}
                     >
                       <Trash2 size={18} color="#ef4444" />
                     </Pressable>
@@ -427,3 +491,211 @@ export default function HomeScreen() {
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#f9fafb',
+  },
+  section: {
+    backgroundColor: '#ffffff',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: '#e5e7eb',
+  },
+  sectionSpacing: {
+    marginTop: 12,
+  },
+  sectionWeb: {
+    width: '100%',
+    maxWidth: 768,
+    alignSelf: 'center',
+    borderRadius: 24,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    elevation: 4,
+  },
+  headerSection: {
+    marginTop: Platform.OS === 'web' ? 16 : 0,
+  },
+  headerContent: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  heading: {
+    fontSize: 28,
+    fontWeight: '700',
+    color: '#111827',
+  },
+  subheading: {
+    marginTop: 4,
+    fontSize: 14,
+    color: '#4b5563',
+  },
+  addButton: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#2563eb',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    elevation: 6,
+  },
+  addButtonPressed: {
+    opacity: 0.85,
+  },
+  addCard: {
+    backgroundColor: '#f3f4f6',
+  },
+  field: {
+    marginBottom: 12,
+  },
+  addActions: {
+    flexDirection: 'row',
+    marginTop: 8,
+  },
+  flexOne: {
+    flex: 1,
+  },
+  buttonSpacer: {
+    marginRight: 12,
+  },
+  filterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  filterChip: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 999,
+    marginRight: 8,
+  },
+  filterChipActive: {
+    backgroundColor: '#2563eb',
+  },
+  filterChipInactive: {
+    backgroundColor: '#e5e7eb',
+  },
+  filterChipPressed: {
+    opacity: 0.85,
+  },
+  filterLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  filterLabelActive: {
+    color: '#ffffff',
+  },
+  filterLabelInactive: {
+    color: '#374151',
+  },
+  list: {
+    flex: 1,
+  },
+  listContent: {
+    paddingHorizontal: 20,
+    paddingVertical: 20,
+  },
+  listContentWeb: {
+    alignItems: 'center',
+  },
+  emptyCard: {
+    alignItems: 'center',
+    paddingVertical: 48,
+  },
+  emptyText: {
+    fontSize: 16,
+    color: '#9ca3af',
+    textAlign: 'center',
+  },
+  todoCard: {
+    marginBottom: 12,
+  },
+  todoCardActive: {
+    backgroundColor: '#ffffff',
+  },
+  todoCardCompleted: {
+    backgroundColor: '#f9fafb',
+  },
+  editActions: {
+    flexDirection: 'row',
+    marginTop: 8,
+  },
+  todoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  todoToggle: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  checkbox: {
+    width: 24,
+    height: 24,
+    borderRadius: 6,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  checkboxChecked: {
+    backgroundColor: '#22c55e',
+    borderColor: '#22c55e',
+  },
+  checkboxUnchecked: {
+    borderColor: '#d1d5db',
+  },
+  todoTextArea: {
+    flex: 1,
+  },
+  todoTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#111827',
+  },
+  todoTitleCompleted: {
+    textDecorationLine: 'line-through',
+    color: '#9ca3af',
+  },
+  todoDescription: {
+    marginTop: 4,
+    fontSize: 14,
+    color: '#4b5563',
+  },
+  todoDescriptionCompleted: {
+    textDecorationLine: 'line-through',
+    color: '#d1d5db',
+  },
+  todoActions: {
+    flexDirection: 'row',
+    marginLeft: 12,
+  },
+  todoActionButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  todoActionPressed: {
+    opacity: 0.85,
+  },
+  editButton: {
+    backgroundColor: '#eef2ff',
+  },
+  deleteButton: {
+    backgroundColor: '#fee2e2',
+  },
+  todoActionSpacer: {
+    marginLeft: 8,
+  },
+});
