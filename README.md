@@ -1,41 +1,60 @@
-# 📝 Todo App - Simple Todo List
+# 📝 Todo App - Full-Stack TypeScript
 
-> Aplikasi todo list sederhana dengan backend Express.js dan frontend React Native untuk Web, Android, dan iOS.
+> Modern todo list application with Bun backend and Expo (React Native) frontend for Web, Android, and iOS.
 
 ## ✨ Features
 
 - ✅ **CRUD Operations** - Create, Read, Update, Delete todos
 - ✏️ **Inline Edit** - Edit todos directly in the list
 - 🎯 **Smart Filters** - Filter by All, Active, or Completed
-- �️ **Delete Confirmation** - Confirm before deleting with beautiful modal
-- �📱 **Cross-platform** - Works on Web, Android, and iOS
-- 🎨 **Modern UI** - Clean design with Tailwind CSS v4
+- 🗑️ **Delete Confirmation** - Confirm before deleting with beautiful modal
+- 📱 **Cross-platform** - Works on Web, Android, and iOS
+- 🎨 **Modern UI** - Clean design with React Native StyleSheet
 - 🎭 **Smooth Animations** - Toast notifications and loading states
-- ⚡ **Fast & Responsive** - Optimized performance
+- ⚡ **Fast & Responsive** - Optimized performance with Bun runtime
 - 💀 **Skeleton Loading** - Beautiful loading placeholders
 - 🔔 **Toast Notifications** - Success/error feedback for all actions
-- 🔒 **Type-safe** - Full TypeScript support
+- 🔒 **Type-safe** - Full TypeScript support across stack
 - 🌐 **RESTful API** - Clean API architecture
+- 🐳 **Docker Support** - Containerized backend with PostgreSQL
 
 ## 🚀 Quick Start
 
 ### Prerequisites
-- [Bun](https://bun.sh/)
+- [Bun](https://bun.sh/) v1.0+
 - [PostgreSQL](https://www.postgresql.org/) v14+
-- [Node.js](https://nodejs.org/) v18+ (untuk Expo)
+- [Docker](https://www.docker.com/) (optional, for containerized deployment)
 
-### Installation
+### Option 1: Docker Deployment (Recommended)
 
 ```bash
 # 1. Clone repository
-git clone <repository-url>
-cd todo-simple
+git clone https://github.com/mhakimsaputra17/todolist-bun.git
+cd todolist-bun
+
+# 2. Setup environment
+cd backend
+cp .env.example .env
+# Edit .env with your configuration
+
+# 3. Start backend with Docker
+docker-compose up -d
+
+# Backend will be available at http://localhost:3000
+```
+
+### Option 2: Local Development
+
+```bash
+# 1. Clone repository
+git clone https://github.com/mhakimsaputra17/todolist-bun.git
+cd todolist-bun
 
 # 2. Setup Backend
 cd backend
 bun install
 cp .env.example .env
-# Edit .env dengan kredensial database Anda
+# Edit .env with your database credentials
 
 # 3. Create database
 psql -U postgres
@@ -48,43 +67,60 @@ bun run migrate:up
 # 5. Start backend
 bun run dev
 
-# 6. Setup Frontend (terminal baru)
+# 6. Setup Frontend (new terminal)
 cd ../frontend
 bun install
 
-# 7. Start frontend
-bun run web  # atau android/ios
+# 7. Configure API endpoint
+# Edit frontend/config/api.ts with your backend URL
+
+# 8. Start frontend
+bun run start  # Opens Expo DevTools
+# Then press 'w' for web, 'a' for Android, or 'i' for iOS
 ```
 
 ## 🛠 Tech Stack
 
 **Backend:**
-- Bun + Express.js + TypeScript
-- PostgreSQL (Native, tanpa ORM)
+- Bun v1.3+ (JavaScript runtime)
+- Express.js + TypeScript
+- PostgreSQL (Native driver, no ORM)
+- Docker & Docker Compose
 
 **Frontend:**
-- React Native + Expo Router + TypeScript
-- Tailwind CSS v4 (NativeWind)
+- Expo SDK 54
+- React Native 0.82 + TypeScript
+- Expo Router v6 (File-based routing)
+- React Native StyleSheet (Native styling)
 - Custom UI Components (Button, Card, Input, Modal, Toast, Skeleton)
-- Reanimated for smooth animations
+- Reanimated v4 for smooth animations
+- Lucide React Native for icons
 - Platform: Web, Android, iOS
 
-## 📁 Structure
+## 📁 Project Structure
 
 ```
-todo-simple/
-├── backend/              # Express.js API
+todolist-bun/
+├── backend/              # Bun + Express.js API
 │   ├── src/
-│   │   ├── config/      # Database config
+│   │   ├── config/      # Database configuration
 │   │   ├── controllers/ # Request handlers
 │   │   ├── models/      # Database queries
 │   │   ├── routes/      # API routes
+│   │   ├── migrations/  # SQL migrations
 │   │   └── types/       # TypeScript types
+│   ├── Dockerfile       # Multi-stage build
+│   ├── docker-compose.yml
 │   └── .env.example
-└── frontend/            # React Native app
+└── frontend/            # Expo + React Native app
     ├── app/            # Expo Router pages
-    ├── services/       # API services
-    └── types/          # TypeScript types
+    │   ├── _layout.tsx # Root layout
+    │   └── index.tsx   # Main todo screen
+    ├── components/     # UI components
+    │   └── ui/        # Reusable UI primitives
+    ├── config/        # App configuration
+    ├── services/      # API services
+    └── types/         # TypeScript types
 ```
 
 ## 🔌 API Endpoints
@@ -96,57 +132,114 @@ todo-simple/
 - `DELETE /api/todos/:id` - Delete todo
 - `PATCH /api/todos/:id/toggle` - Toggle completion
 
-## 💻 Development
+## 💻 Development Commands
 
 **Backend:**
 ```bash
 cd backend
-bun run dev          # Development mode
-bun run build        # Build production
-bun run start        # Run production
-bun run migrate:up   # Run migrations
-bun run migrate:down # Rollback migration
-bun run migrate:status # Migration status
+
+# Development
+bun run dev          # Start dev server with hot reload
+
+# Production
+bun run build        # Build TypeScript to dist/
+bun run start        # Run production build
+
+# Database Migrations
+bun run migrate:up   # Apply migrations
+bun run migrate:down # Rollback last migration
+bun run migrate:status # Check migration status
+
+# Docker
+docker-compose up -d       # Start containers
+docker-compose down        # Stop containers
+docker-compose logs -f     # View logs
+docker-compose exec backend bun run migrate:up  # Run migrations in container
 ```
 
 **Frontend:**
 ```bash
 cd frontend
-bun run web         # Web browser
-bun run android     # Android emulator
-bun run ios         # iOS simulator
+
+# Development
+bun run start        # Start Expo DevTools
+bun run web         # Launch in web browser
+bun run android     # Launch on Android emulator
+bun run ios         # Launch on iOS simulator
+
+# Linting
+bun run lint        # Run ESLint
 ```
 
 ## 🔧 Environment Variables
 
-Edit `backend/.env`:
+**Backend** (`backend/.env`):
 ```env
+# Server
 PORT=3000
+NODE_ENV=development
+
+# Database
 DB_HOST=localhost
 DB_PORT=5432
 DB_NAME=todo_app
 DB_USER=postgres
 DB_PASSWORD=your_password
+
+# CORS
 CORS_ORIGIN=http://localhost:8081
+
+# For Docker deployment, use:
+# DB_HOST=postgres
+```
+
+**Frontend** (`frontend/config/api.ts`):
+```typescript
+// For local development
+const API_URL = 'http://localhost:3000';
+
+// For Android emulator
+// const API_URL = 'http://10.0.2.2:3000';
+
+// For physical device (use your machine's IP)
+// const API_URL = 'http://192.168.x.x:3000';
 ```
 
 ## 🐛 Troubleshooting
 
-**Backend tidak connect ke database:**
-- Pastikan PostgreSQL running
-- Cek kredensial di `.env`
-- Pastikan database `todo_app` sudah dibuat
+**Backend cannot connect to database:**
+- Ensure PostgreSQL is running: `pg_isready -U postgres`
+- Verify credentials in `.env`
+- Make sure database `todo_app` exists
+- Check PostgreSQL logs for connection errors
 
-**Frontend tidak connect ke backend:**
-- Pastikan backend running di port 3000
+**Frontend cannot connect to backend:**
+- Verify backend is running on port 3000
 - Check firewall settings
-- Untuk Android: gunakan IP lokal, bukan localhost
+- For Android emulator: use `http://10.0.2.2:3000`
+- For physical device: use your machine's local IP (not localhost)
+- Update `frontend/config/api.ts` with correct URL
 
-**Port 3000 sudah digunakan:**
+**Port 3000 already in use:**
 ```powershell
+# Windows PowerShell
 netstat -ano | findstr :3000
 taskkill /PID <PID> /F
 ```
+
+**Expo/React Native errors:**
+- Clear cache: `cd frontend && bun expo start -c`
+- Reinstall dependencies: `rm -rf node_modules && bun install`
+- Check Expo compatibility: `npx expo-doctor`
+
+**TypeScript errors:**
+- Restart TypeScript server in VS Code: `Ctrl+Shift+P` → "TypeScript: Restart TS Server"
+- Ensure all dependencies installed: `bun install`
+
+**Docker issues:**
+- Remove containers and volumes: `docker-compose down -v`
+- Rebuild images: `docker-compose up --build`
+- Check logs: `docker-compose logs backend postgres`
 
 ## 📝 License
 
@@ -154,4 +247,4 @@ MIT
 
 ---
 
-Built with ❤️ using Bun, Express, React Native, and PostgreSQL
+Built with ❤️ using Bun, Express, Expo, React Native, and PostgreSQL
